@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Introduction to Data Science</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+html, body { height: 100%; margin: 0; font-family: 'Outfit', sans-serif; }
+:root {
+  --bg: #0a0e1a;
+  --surface: #131829;
+  --text: #e8eaf0;
+  --primary: #6c5ce7;
+  --secondary: #00cec9;
+}
+body { background: var(--bg); color: var(--text); }
+.glow-primary { box-shadow: 0 0 30px rgba(108,92,231,0.3); }
+.glow-secondary { box-shadow: 0 0 30px rgba(0,206,201,0.3); }
+.slide { display: none; opacity: 0; transition: opacity 0.4s ease; }
+.slide.active { display: block; opacity: 1; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes pulse-glow { 0%,100%{box-shadow:0 0 20px rgba(108,92,231,0.2)} 50%{box-shadow:0 0 40px rgba(108,92,231,0.5)} }
+@keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+@keyframes typewriter { from{width:0} to{width:100%} }
+.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+.anim-up { animation: slideUp 0.6s ease forwards; opacity: 0; }
+.anim-up-1 { animation-delay: 0.1s; }
+.anim-up-2 { animation-delay: 0.2s; }
+.anim-up-3 { animation-delay: 0.3s; }
+.anim-up-4 { animation-delay: 0.4s; }
+.anim-up-5 { animation-delay: 0.5s; }
+.anim-up-6 { animation-delay: 0.6s; }
+.progress-bar { transition: width 0.5s ease; }
+.quiz-opt { transition: all 0.25s ease; cursor: pointer; }
+.quiz-opt:hover { transform: translateY(-2px); }
+.quiz-opt.correct { border-color: #00cec9 !important; background: rgba(0,206,201,0.15) !important; }
+.quiz-opt.wrong { border-color: #ff6b6b !important; background: rgba(255,107,107,0.15) !important; }
+.drag-item { cursor: grab; user-select: none; transition: transform 0.2s, box-shadow 0.2s; }
+.drag-item:active { cursor: grabbing; transform: scale(1.05); }
+.drag-item.dragging { opacity: 0.5; }
+.drop-zone { transition: background 0.2s, border-color 0.2s; }
+.drop-zone.drag-over { border-color: var(--secondary) !important; background: rgba(0,206,201,0.1) !important; }
+.tool-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.tool-card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+.blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.15; pointer-events: none; }
+.tab-btn { transition: all 0.3s ease; }
+.tab-btn.active { background: var(--primary); color: white; }
+input:focus, textarea:focus { outline: none; border-color: var(--primary) !important; }
+.nav-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.2); transition: all 0.3s; cursor: pointer; }
+.nav-dot.active { background: var(--primary); width: 28px; border-radius: 5px; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(108,92,231,0.3); border-radius: 3px; }
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto relative" style="background:var(--bg)"><!-- Ambient blobs -->
+   <div class="blob" style="width:400px;height:400px;background:#6c5ce7;top:-100px;left:-100px;"></div>
+   <div class="blob" style="width:300px;height:300px;background:#00cec9;bottom:-50px;right:-50px;"></div><!-- Progress Bar -->
+   <div class="fixed top-0 left-0 w-full z-50" style="height:4px;background:rgba(255,255,255,0.05)">
+    <div id="progressBar" class="progress-bar h-full" style="width:0%;background:linear-gradient(90deg,#6c5ce7,#00cec9);"></div>
+   </div><!-- Navigation -->
+   <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-full" style="background:rgba(19,24,41,0.95);backdrop-filter:blur(12px);border:1px solid rgba(108,92,231,0.2);box-shadow:0 8px 32px rgba(0,0,0,0.3);"><button id="prevBtn" onclick="changeSlide(-1)" class="p-2 rounded-full hover:bg-white/20 transition hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed" disabled style="cursor:pointer;"> <i data-lucide="chevron-left" style="width:20px;height:20px;color:var(--text)"></i> </button>
+    <div id="navDots" class="flex items-center gap-2 px-2"></div><button id="nextBtn" onclick="changeSlide(1)" class="p-2 rounded-full hover:bg-white/20 transition hover:scale-110" style="cursor:pointer;"> <i data-lucide="chevron-right" style="width:20px;height:20px;color:var(--text)"></i> </button>
+   </nav><!-- ========== SLIDE 0: Title ========== -->
+   <section class="slide active" data-slide="0">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20 text-center relative">
+     <div class="anim-up anim-up-1 mb-6"><span class="mono text-xs tracking-widest uppercase px-4 py-1.5 rounded-full" style="background:rgba(108,92,231,0.15);color:var(--primary);border:1px solid rgba(108,92,231,0.3);">📊 Lesson Module</span>
+     </div>
+     <h1 id="mainTitle" class="anim-up anim-up-2 text-4xl sm:text-6xl lg:text-7xl font-900 leading-tight mb-4" style="background:linear-gradient(135deg,#e8eaf0 30%,#6c5ce7 60%,#00cec9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Introduction to<br>
+       Data Science</h1>
+     <p class="anim-up anim-up-3 text-lg sm:text-xl opacity-60 mb-2">First Things to Know in Learning Data Science</p>
+     <p id="lecturerName" class="anim-up anim-up-4 mono text-sm mt-2" style="color:var(--secondary)">👩‍🏫 Maria Kristina D. Basa</p>
+     <div class="anim-up anim-up-5 mt-10 animate-float"><button onclick="changeSlide(1)" class="px-8 py-3.5 rounded-full font-600 text-white animate-pulse-glow" style="background:linear-gradient(135deg,#6c5ce7,#5a4bd1);"> Start Lesson → </button>
+     </div>
+     <div class="anim-up anim-up-6 mt-8 flex gap-6 text-xs opacity-40"><span>📚 11 Sections</span><span>🎮 Interactive Activities</span><span>⏱ ~30 min</span>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 1: Motivation ========== -->
+   <section class="slide" data-slide="1">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-3xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Section I</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-8" style="color:var(--text)">🤔 Have You Ever<br>
+        Wondered...?</h2>
+      <div class="space-y-4" id="hookCards">
+       <div class="hook-card p-5 rounded-2xl flex items-start gap-4 cursor-pointer opacity-0" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);" onclick="revealHook(this)"><span class="text-3xl">🎬</span>
+        <div>
+         <p class="font-600 text-lg">How does Netflix know what you want to watch?</p>
+         <p class="hidden mt-2 text-sm opacity-60 hook-answer">Netflix analyzes your watch history, ratings, and even how long you hover over a title to recommend shows you'll love — all powered by <strong style="color:var(--secondary)">Data Science</strong>!</p>
+        </div>
+       </div>
+       <div class="hook-card p-5 rounded-2xl flex items-start gap-4 cursor-pointer opacity-0" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);" onclick="revealHook(this)"><span class="text-3xl">📱</span>
+        <div>
+         <p class="font-600 text-lg">How does Facebook know what you like?</p>
+         <p class="hidden mt-2 text-sm opacity-60 hook-answer">Facebook tracks your clicks, likes, time spent, and even your friends' activity to build a profile of your interests using <strong style="color:var(--secondary)">Data Science algorithms</strong>!</p>
+        </div>
+       </div>
+       <div class="hook-card p-5 rounded-2xl flex items-start gap-4 cursor-pointer opacity-0" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);" onclick="revealHook(this)"><span class="text-3xl">🛒</span>
+        <div>
+         <p class="font-600 text-lg">How does Shopee recommend products for you?</p>
+         <p class="hidden mt-2 text-sm opacity-60 hook-answer">Shopee uses your search history, purchase behavior, and browsing patterns to suggest products — that's <strong style="color:var(--secondary)">Data Science in e-commerce</strong>!</p>
+        </div>
+       </div>
+      </div>
+      <p class="mt-8 text-center text-lg font-500 opacity-0" id="hookReveal" style="color:var(--primary)">👆 Click each card to reveal the answer!</p>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 2: What is Data? ========== -->
+   <section class="slide" data-slide="2">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-3xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Section II</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-3">📦 What is Data?</h2>
+      <p class="text-lg opacity-60 mb-8">Data is <strong style="color:var(--secondary)">raw facts, figures, or values</strong> collected for reference or analysis.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+       <div class="p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(108,92,231,0.2);"><span class="text-4xl block mb-3">🔢</span>
+        <p class="font-600 mb-1">Numbers</p>
+        <p class="mono text-sm opacity-50">25, 90, 100, 3.14</p>
+       </div>
+       <div class="p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(0,206,201,0.2);"><span class="text-4xl block mb-3">📝</span>
+        <p class="font-600 mb-1">Names</p>
+        <p class="mono text-sm opacity-50">Maria, John, Alex</p>
+       </div>
+       <div class="p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(108,92,231,0.2);"><span class="text-4xl block mb-3">📅</span>
+        <p class="font-600 mb-1">Dates &amp; Media</p>
+        <p class="mono text-sm opacity-50">2024-01-15, 🖼️, 🎥</p>
+       </div>
+      </div>
+      <div class="p-5 rounded-2xl flex items-center gap-4" style="background:linear-gradient(135deg,rgba(108,92,231,0.1),rgba(0,206,201,0.1));border:1px solid rgba(108,92,231,0.2);"><span class="text-3xl">💡</span>
+       <div>
+        <p class="font-600" style="color:var(--secondary)">Key Idea</p>
+        <p class="text-sm opacity-70">Data alone has <strong>no meaning yet</strong>. It's like puzzle pieces scattered on a table — they need to be organized to make sense.</p>
+       </div>
+      </div>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 3: What is Information? ========== -->
+   <section class="slide" data-slide="3">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-3xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Section III</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-3">💡 What is Information?</h2>
+      <p class="text-lg opacity-60 mb-8">Information is <strong style="color:var(--secondary)">processed or organized data</strong> that has meaning.</p><!-- Interactive transformation -->
+      <div class="flex flex-col sm:flex-row items-center gap-4 mb-8">
+       <div class="flex-1 w-full p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(255,255,255,0.08);">
+        <p class="mono text-xs uppercase tracking-wider opacity-40 mb-3">Raw Data</p>
+        <div class="flex justify-center gap-3"><span class="mono text-2xl font-700" style="color:var(--primary)">90</span> <span class="mono text-2xl font-700" style="color:var(--primary)">85</span> <span class="mono text-2xl font-700" style="color:var(--primary)">88</span>
+        </div>
+        <p class="mt-2 text-xs opacity-40">Just numbers... 🤷</p>
+       </div><button id="transformBtn" onclick="animateTransform()" class="px-4 py-2 rounded-full text-sm font-600 shrink-0" style="background:var(--primary);color:white;"> Transform ✨ </button>
+       <div class="flex-1 w-full p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(0,206,201,0.2);">
+        <p class="mono text-xs uppercase tracking-wider opacity-40 mb-3">Information</p>
+        <div id="infoResult" class="text-sm opacity-0 transition-opacity duration-500">
+         <p class="font-600" style="color:var(--secondary)">Average Grade: 87.67</p>
+         <p class="mt-1 opacity-60">Rating: <strong>Very Good! ⭐</strong></p>
+        </div>
+        <p id="infoPlaceholder" class="text-xs opacity-30">Click transform →</p>
+       </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+       <div class="p-4 rounded-xl text-center" style="background:rgba(108,92,231,0.1);border:1px solid rgba(108,92,231,0.2);">
+        <p class="text-sm font-600 mb-1" style="color:var(--primary)">📦 Data = Raw</p>
+        <p class="text-xs opacity-50">Unprocessed facts</p>
+       </div>
+       <div class="p-4 rounded-xl text-center" style="background:rgba(0,206,201,0.1);border:1px solid rgba(0,206,201,0.2);">
+        <p class="text-sm font-600 mb-1" style="color:var(--secondary)">💡 Information = Meaningful</p>
+        <p class="text-xs opacity-50">Organized &amp; useful</p>
+       </div>
+      </div>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 4: What is Data Science? ========== -->
+   <section class="slide" data-slide="4">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-3xl w-full text-center"><span class="mono text-xs tracking-widest uppercase opacity-40">Section IV</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-3">🔬 What is Data Science?</h2>
+      <p class="text-lg opacity-60 mb-10">The process of <strong style="color:var(--secondary)">collecting, analyzing, and interpreting</strong> data to extract useful insights.</p><!-- Venn-like diagram -->
+      <div class="relative flex justify-center mb-10" style="height:280px;">
+       <div class="absolute rounded-full flex items-center justify-center text-center p-4 cursor-pointer transition-all duration-300 hover:scale-105" style="width:160px;height:160px;background:rgba(108,92,231,0.2);border:2px solid rgba(108,92,231,0.4);top:0;left:calc(50% - 120px);" onclick="this.querySelector('.detail').classList.toggle('hidden')">
+        <div>
+         <span class="text-2xl">📐</span>
+         <p class="font-600 text-sm mt-1">Mathematics</p>
+         <p class="detail hidden text-xs opacity-50 mt-1">Algebra, Calculus, Linear Algebra</p>
+        </div>
+       </div>
+       <div class="absolute rounded-full flex items-center justify-center text-center p-4 cursor-pointer transition-all duration-300 hover:scale-105" style="width:160px;height:160px;background:rgba(0,206,201,0.2);border:2px solid rgba(0,206,201,0.4);top:0;right:calc(50% - 120px);" onclick="this.querySelector('.detail').classList.toggle('hidden')">
+        <div>
+         <span class="text-2xl">📊</span>
+         <p class="font-600 text-sm mt-1">Statistics</p>
+         <p class="detail hidden text-xs opacity-50 mt-1">Probability, Hypothesis Testing</p>
+        </div>
+       </div>
+       <div class="absolute rounded-full flex items-center justify-center text-center p-4 cursor-pointer transition-all duration-300 hover:scale-105" style="width:160px;height:160px;background:rgba(255,164,0,0.15);border:2px solid rgba(255,164,0,0.4);bottom:0;left:calc(50% - 120px);" onclick="this.querySelector('.detail').classList.toggle('hidden')">
+        <div>
+         <span class="text-2xl">💻</span>
+         <p class="font-600 text-sm mt-1">Programming</p>
+         <p class="detail hidden text-xs opacity-50 mt-1">Python, R, SQL</p>
+        </div>
+       </div>
+       <div class="absolute rounded-full flex items-center justify-center text-center p-4 cursor-pointer transition-all duration-300 hover:scale-105" style="width:160px;height:160px;background:rgba(255,107,107,0.15);border:2px solid rgba(255,107,107,0.4);bottom:0;right:calc(50% - 120px);" onclick="this.querySelector('.detail').classList.toggle('hidden')">
+        <div>
+         <span class="text-2xl">🏢</span>
+         <p class="font-600 text-sm mt-1">Domain Knowledge</p>
+         <p class="detail hidden text-xs opacity-50 mt-1">Business, Health, Education</p>
+        </div>
+       </div><!-- Center label -->
+       <div class="absolute rounded-full flex items-center justify-center animate-pulse-glow" style="width:80px;height:80px;background:linear-gradient(135deg,#6c5ce7,#00cec9);top:50%;left:50%;transform:translate(-50%,-50%);"><span class="text-xs font-700 text-white text-center leading-tight">DATA<br>
+          SCIENCE</span>
+       </div>
+      </div>
+      <div class="p-5 rounded-2xl mx-auto max-w-md" style="background:linear-gradient(135deg,rgba(108,92,231,0.15),rgba(0,206,201,0.15));border:1px solid rgba(108,92,231,0.2);">
+       <p class="text-sm opacity-40 mb-1">💡 Simple Explanation</p>
+       <p class="font-700 text-xl">"Data Science turns data into decisions."</p>
+      </div>
+      <p class="mt-4 text-xs opacity-40">👆 Click each circle to learn more!</p>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 5: Applications ========== -->
+   <section class="slide" data-slide="5">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-4xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Section V</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-8">🌍 Why Data Science?</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+       <div class="tool-card p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(108,92,231,0.2);">
+        <div class="flex items-center gap-3 mb-3"><span class="text-3xl">💼</span>
+         <h3 class="font-700 text-lg">Business</h3>
+        </div>
+        <p class="text-sm opacity-60">Predict sales trends, understand customer behavior, optimize marketing campaigns</p>
+        <p class="mono text-xs mt-3 px-2 py-1 rounded-full inline-block" style="background:rgba(108,92,231,0.1);color:var(--primary);">Example: Shopee product recommendations</p>
+       </div>
+       <div class="tool-card p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(0,206,201,0.2);">
+        <div class="flex items-center gap-3 mb-3"><span class="text-3xl">🏥</span>
+         <h3 class="font-700 text-lg">Healthcare</h3>
+        </div>
+        <p class="text-sm opacity-60">Diagnose diseases early, predict patient outcomes, discover new drugs faster</p>
+        <p class="mono text-xs mt-3 px-2 py-1 rounded-full inline-block" style="background:rgba(0,206,201,0.1);color:var(--secondary);">Example: COVID-19 spread prediction</p>
+       </div>
+       <div class="tool-card p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(255,164,0,0.2);">
+        <div class="flex items-center gap-3 mb-3"><span class="text-3xl">🎓</span>
+         <h3 class="font-700 text-lg">Education</h3>
+        </div>
+        <p class="text-sm opacity-60">Track student performance, personalize learning paths, identify at-risk students</p>
+        <p class="mono text-xs mt-3 px-2 py-1 rounded-full inline-block" style="background:rgba(255,164,0,0.1);color:#ffa400;">Example: Grade analytics dashboards</p>
+       </div>
+       <div class="tool-card p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(255,107,107,0.2);">
+        <div class="flex items-center gap-3 mb-3"><span class="text-3xl">🤖</span>
+         <h3 class="font-700 text-lg">Technology</h3>
+        </div>
+        <p class="text-sm opacity-60">Build AI assistants, recommendation engines, chatbots, self-driving cars</p>
+        <p class="mono text-xs mt-3 px-2 py-1 rounded-full inline-block" style="background:rgba(255,107,107,0.1);color:#ff6b6b;">Example: ChatGPT &amp; AI assistants</p>
+       </div>
+      </div>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 6: Tools ========== -->
+   <section class="slide" data-slide="6">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-4xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Section VI</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-8">🛠️ Tools of Data Science</h2><!-- Tabs -->
+      <div class="flex gap-2 mb-6 flex-wrap"><button class="tab-btn active px-4 py-2 rounded-full text-sm font-500" style="border:1px solid rgba(108,92,231,0.3);" onclick="showToolTab(0,this)">Languages</button> <button class="tab-btn px-4 py-2 rounded-full text-sm font-500" style="border:1px solid rgba(108,92,231,0.3);background:transparent;" onclick="showToolTab(1,this)">Platforms</button> <button class="tab-btn px-4 py-2 rounded-full text-sm font-500" style="border:1px solid rgba(108,92,231,0.3);background:transparent;" onclick="showToolTab(2,this)">Libraries</button>
+      </div>
+      <div id="toolTabContent">
+       <div class="tool-tab">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+         <div class="tool-card p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(108,92,231,0.2);">
+          <div class="flex items-center gap-3 mb-2"><span class="text-3xl">🐍</span>
+           <h3 class="font-700">Python</h3>
+          </div>
+          <p class="text-sm opacity-60">Most popular, beginner-friendly. Used by Google, Netflix, Instagram.</p>
+          <div class="mono text-xs mt-3 p-3 rounded-lg" style="background:rgba(0,0,0,0.3);">
+           print("Hello, Data Science!")
+          </div>
+         </div>
+         <div class="tool-card p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(0,206,201,0.2);">
+          <div class="flex items-center gap-3 mb-2"><span class="text-3xl">📈</span>
+           <h3 class="font-700">R</h3>
+          </div>
+          <p class="text-sm opacity-60">Statistics-focused. Popular in academia and research.</p>
+          <div class="mono text-xs mt-3 p-3 rounded-lg" style="background:rgba(0,0,0,0.3);">
+           mean(c(90, 85, 88))
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="tool-tab hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+         <div class="tool-card p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);"><span class="text-4xl block mb-2">📊</span>
+          <p class="font-600">Excel</p>
+          <p class="text-xs opacity-50 mt-1">Basic analysis &amp; visualization</p>
+         </div>
+         <div class="tool-card p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(0,206,201,0.15);"><span class="text-4xl block mb-2">📓</span>
+          <p class="font-600">Jupyter Notebook</p>
+          <p class="text-xs opacity-50 mt-1">Interactive coding environment</p>
+         </div>
+         <div class="tool-card p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(255,164,0,0.15);"><span class="text-4xl block mb-2">☁️</span>
+          <p class="font-600">Google Colab</p>
+          <p class="text-xs opacity-50 mt-1">Free cloud-based notebooks</p>
+         </div>
+        </div>
+       </div>
+       <div class="tool-tab hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+         <div class="tool-card p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);"><span class="text-4xl block mb-2">🐼</span>
+          <p class="font-600">Pandas</p>
+          <p class="text-xs opacity-50 mt-1">Data handling &amp; manipulation</p>
+         </div>
+         <div class="tool-card p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(0,206,201,0.15);"><span class="text-4xl block mb-2">🔢</span>
+          <p class="font-600">NumPy</p>
+          <p class="text-xs opacity-50 mt-1">Numerical computing</p>
+         </div>
+         <div class="tool-card p-5 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(255,107,107,0.15);"><span class="text-4xl block mb-2">📉</span>
+          <p class="font-600">Matplotlib</p>
+          <p class="text-xs opacity-50 mt-1">Data visualization &amp; charts</p>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 7: Types of Data ========== -->
+   <section class="slide" data-slide="7">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-4xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Section VII &amp; VIII</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-8">📂 Types of Data</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8"><!-- Structured -->
+       <div class="p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(108,92,231,0.3);">
+        <h3 class="font-700 text-xl mb-3" style="color:var(--primary)">✅ Structured Data</h3>
+        <p class="text-sm opacity-60 mb-4">Organized in tables (rows &amp; columns). Easy to search and analyze.</p>
+        <div class="rounded-lg overflow-hidden" style="border:1px solid rgba(108,92,231,0.2);">
+         <table class="w-full text-sm">
+          <thead>
+           <tr style="background:rgba(108,92,231,0.15);">
+            <th class="p-2 text-left font-500">Name</th>
+            <th class="p-2 text-left font-500">Grade</th>
+            <th class="p-2 text-left font-500">Status</th>
+           </tr>
+          </thead>
+          <tbody>
+           <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+            <td class="p-2">Maria</td>
+            <td class="p-2 mono">92</td>
+            <td class="p-2">🟢 Passed</td>
+           </tr>
+           <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+            <td class="p-2">John</td>
+            <td class="p-2 mono">78</td>
+            <td class="p-2">🟢 Passed</td>
+           </tr>
+           <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+            <td class="p-2">Alex</td>
+            <td class="p-2 mono">55</td>
+            <td class="p-2">🔴 Failed</td>
+           </tr>
+          </tbody>
+         </table>
+        </div>
+        <div class="flex gap-2 mt-3"><span class="text-xs px-2 py-1 rounded-full" style="background:rgba(108,92,231,0.1);color:var(--primary);">✔ Easy to analyze</span> <span class="text-xs px-2 py-1 rounded-full" style="background:rgba(108,92,231,0.1);color:var(--primary);">✔ Fast processing</span>
+        </div>
+       </div><!-- Unstructured -->
+       <div class="p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(0,206,201,0.3);">
+        <h3 class="font-700 text-xl mb-3" style="color:var(--secondary)">🌀 Unstructured Data</h3>
+        <p class="text-sm opacity-60 mb-4">No fixed format. Rich but complex to process.</p>
+        <div class="grid grid-cols-3 gap-2">
+         <div class="aspect-square rounded-lg flex flex-col items-center justify-center" style="background:rgba(0,206,201,0.1);"><span class="text-3xl">🖼️</span>
+          <p class="text-xs mt-1 opacity-50">Images</p>
+         </div>
+         <div class="aspect-square rounded-lg flex flex-col items-center justify-center" style="background:rgba(0,206,201,0.1);"><span class="text-3xl">🎥</span>
+          <p class="text-xs mt-1 opacity-50">Videos</p>
+         </div>
+         <div class="aspect-square rounded-lg flex flex-col items-center justify-center" style="background:rgba(0,206,201,0.1);"><span class="text-3xl">💬</span>
+          <p class="text-xs mt-1 opacity-50">Social Posts</p>
+         </div>
+         <div class="aspect-square rounded-lg flex flex-col items-center justify-center" style="background:rgba(0,206,201,0.1);"><span class="text-3xl">🎵</span>
+          <p class="text-xs mt-1 opacity-50">Audio</p>
+         </div>
+         <div class="aspect-square rounded-lg flex flex-col items-center justify-center" style="background:rgba(0,206,201,0.1);"><span class="text-3xl">📧</span>
+          <p class="text-xs mt-1 opacity-50">Emails</p>
+         </div>
+         <div class="aspect-square rounded-lg flex flex-col items-center justify-center" style="background:rgba(0,206,201,0.1);"><span class="text-3xl">📄</span>
+          <p class="text-xs mt-1 opacity-50">PDFs</p>
+         </div>
+        </div>
+        <div class="flex gap-2 mt-3"><span class="text-xs px-2 py-1 rounded-full" style="background:rgba(0,206,201,0.1);color:var(--secondary);">✔ Rich &amp; detailed</span> <span class="text-xs px-2 py-1 rounded-full" style="background:rgba(0,206,201,0.1);color:var(--secondary);">✔ More flexible</span>
+        </div>
+       </div>
+      </div><!-- Comparison table -->
+      <div class="rounded-2xl overflow-hidden" style="border:1px solid rgba(255,255,255,0.1);">
+       <table class="w-full text-sm">
+        <thead>
+         <tr style="background:rgba(108,92,231,0.1);">
+          <th class="p-3 text-left font-600">Feature</th>
+          <th class="p-3 text-left font-600" style="color:var(--primary)">Structured</th>
+          <th class="p-3 text-left font-600" style="color:var(--secondary)">Unstructured</th>
+         </tr>
+        </thead>
+        <tbody>
+         <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+          <td class="p-3 opacity-60">Format</td>
+          <td class="p-3">Organized</td>
+          <td class="p-3">Not organized</td>
+         </tr>
+         <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+          <td class="p-3 opacity-60">Example</td>
+          <td class="p-3">Excel table</td>
+          <td class="p-3">Photos, videos</td>
+         </tr>
+         <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+          <td class="p-3 opacity-60">Processing</td>
+          <td class="p-3">Easy</td>
+          <td class="p-3">Complex</td>
+         </tr>
+         <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+          <td class="p-3 opacity-60">Use Case</td>
+          <td class="p-3">Reports</td>
+          <td class="p-3">AI, social media</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 8: Quiz ========== -->
+   <section class="slide" data-slide="8">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-3xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Section X</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-3">🎮 Quick Quiz!</h2>
+      <p class="text-sm opacity-50 mb-8">Test your understanding — click the correct answer.</p>
+      <div id="quizContainer" class="space-y-8"><!-- Quiz 1 -->
+       <div class="quiz-block p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);">
+        <p class="font-600 mb-4">Q1: A table of student grades is what type of data?</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'correct')">
+          ✅ Structured
+         </div>
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'wrong')">
+          ❌ Unstructured
+         </div>
+        </div>
+        <p class="quiz-feedback hidden mt-3 text-sm"></p>
+       </div><!-- Quiz 2 -->
+       <div class="quiz-block p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);">
+        <p class="font-600 mb-4">Q2: A TikTok video is what type of data?</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'wrong')">
+          ❌ Structured
+         </div>
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'correct')">
+          ✅ Unstructured
+         </div>
+        </div>
+        <p class="quiz-feedback hidden mt-3 text-sm"></p>
+       </div><!-- Quiz 3 -->
+       <div class="quiz-block p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);">
+        <p class="font-600 mb-4">Q3: "Data Science turns ____ into ____."</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'correct')">
+          ✅ Data into Decisions
+         </div>
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'wrong')">
+          ❌ Numbers into Charts
+         </div>
+        </div>
+        <p class="quiz-feedback hidden mt-3 text-sm"></p>
+       </div><!-- Quiz 4 -->
+       <div class="quiz-block p-5 rounded-2xl" style="background:var(--surface);border:1px solid rgba(108,92,231,0.15);">
+        <p class="font-600 mb-4">Q4: Which is the most popular programming language for Data Science?</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'correct')">
+          🐍 Python
+         </div>
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'wrong')">
+          ☕ Java
+         </div>
+         <div class="quiz-opt p-3 rounded-xl text-center text-sm font-500" style="border:2px solid rgba(255,255,255,0.1);" onclick="checkQuiz(this,'wrong')">
+          🌐 HTML
+         </div>
+        </div>
+        <p class="quiz-feedback hidden mt-3 text-sm"></p>
+       </div>
+      </div>
+      <div id="quizScore" class="hidden mt-8 p-5 rounded-2xl text-center" style="background:linear-gradient(135deg,rgba(108,92,231,0.2),rgba(0,206,201,0.2));border:1px solid rgba(108,92,231,0.3);">
+       <p class="text-2xl font-700" id="scoreText"></p>
+       <p class="text-sm opacity-60 mt-1" id="scoreMessage"></p>
+      </div>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 9: Activity - Sort Messy Data ========== -->
+   <section class="slide" data-slide="9">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-4xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Activity</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-3">🧹 Clean the Messy Data!</h2>
+      <p class="text-sm opacity-50 mb-6">Drag each messy data item to the correct column in the structured table below.</p><!-- Messy data items -->
+      <div id="messyPool" class="flex flex-wrap gap-3 mb-8 p-4 rounded-2xl min-h-[60px]" style="background:rgba(255,107,107,0.08);border:2px dashed rgba(255,107,107,0.3);">
+       <p class="text-xs opacity-40 mr-2 self-center">Messy Data:</p>
+      </div><!-- Structured table drop zones -->
+      <div class="rounded-2xl overflow-hidden" style="border:1px solid rgba(108,92,231,0.3);">
+       <div class="grid grid-cols-4 text-center text-sm font-600 p-3" style="background:rgba(108,92,231,0.15);"><span>Name</span><span>Subject</span><span>Grade</span><span>Status</span>
+       </div>
+       <div id="activityRows"></div>
+      </div>
+      <div class="flex gap-3 mt-4"><button onclick="checkActivity()" class="px-6 py-2.5 rounded-full font-600 text-sm text-white" style="background:var(--primary);">Check Answers ✓</button> <button onclick="resetActivity()" class="px-6 py-2.5 rounded-full font-600 text-sm" style="border:1px solid rgba(255,255,255,0.15);">Reset 🔄</button>
+      </div>
+      <p id="activityFeedback" class="mt-4 text-sm font-500 hidden"></p>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 10: Real-World Workflow ========== -->
+   <section class="slide" data-slide="10">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20">
+     <div class="max-w-4xl w-full"><span class="mono text-xs tracking-widest uppercase opacity-40">Real-World Example</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mt-2 mb-3">📊 The Data Science Pipeline</h2>
+      <p class="text-sm opacity-50 mb-8">Follow how a school uses data science to make better decisions:</p><!-- Pipeline visualization -->
+      <div class="space-y-4 mb-8">
+       <div class="p-4 rounded-2xl flex items-start gap-4 cursor-pointer transition-all hover:bg-opacity-80" style="background:rgba(108,92,231,0.15);border:2px solid rgba(108,92,231,0.3);" onclick="toggleStep(this)">
+        <span class="text-2xl shrink-0">1️⃣</span>
+        <div class="flex-1">
+         <h3 class="font-700 text-lg mb-1" style="color:var(--primary)">📁 Collect Data</h3>
+         <p class="text-sm opacity-70 mb-2">The school gathers student information into a CSV file</p>
+         <div class="hidden step-detail mt-3 p-3 rounded-lg" style="background:rgba(0,0,0,0.2);">
+          <p class="mono text-xs mb-2" style="color:var(--secondary);">student_data.csv</p>
+          <table class="w-full text-xs border-collapse">
+           <tbody>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+             <td class="p-1">ID</td>
+             <td class="p-1">Name</td>
+             <td class="p-1">Math</td>
+             <td class="p-1">English</td>
+             <td class="p-1">Science</td>
+            </tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.1);opacity:0.6;">
+             <td class="p-1">101</td>
+             <td class="p-1">Maria</td>
+             <td class="p-1">92</td>
+             <td class="p-1">88</td>
+             <td class="p-1">95</td>
+            </tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.1);opacity:0.6;">
+             <td class="p-1">102</td>
+             <td class="p-1">John</td>
+             <td class="p-1">45</td>
+             <td class="p-1">52</td>
+             <td class="p-1">48</td>
+            </tr>
+            <tr style="opacity:0.6;">
+             <td class="p-1">103</td>
+             <td class="p-1">Alex</td>
+             <td class="p-1">78</td>
+             <td class="p-1">82</td>
+             <td class="p-1">75</td>
+            </tr>
+           </tbody>
+          </table>
+         </div>
+         <p class="text-xs opacity-40 mt-2">📝 ~500 students, 15 attributes</p>
+        </div>
+       </div>
+       <div class="flex justify-center"><i data-lucide="arrow-down" style="width:24px;height:24px;color:var(--secondary);"></i>
+       </div>
+       <div class="p-4 rounded-2xl flex items-start gap-4 cursor-pointer transition-all hover:bg-opacity-80" style="background:rgba(108,92,231,0.15);border:2px solid rgba(108,92,231,0.3);" onclick="toggleStep(this)">
+        <span class="text-2xl shrink-0">2️⃣</span>
+        <div class="flex-1">
+         <h3 class="font-700 text-lg mb-1" style="color:var(--primary)">🧹 Clean Data</h3>
+         <p class="text-sm opacity-70 mb-2">Remove errors, missing values, and inconsistencies</p>
+         <div class="hidden step-detail mt-3 p-3 rounded-lg" style="background:rgba(0,0,0,0.2);">
+          <p class="text-xs opacity-60">Tasks completed:</p>
+          <ul class="text-xs opacity-70 mt-1 space-y-1 ml-4">
+           <li>✓ Removed 23 duplicate records</li>
+           <li>✓ Fixed 15 missing grade values</li>
+           <li>✓ Corrected 8 invalid entries</li>
+           <li>✓ Standardized all column names</li>
+          </ul>
+         </div>
+         <p class="text-xs opacity-40 mt-2">💻 Using: Python, Pandas</p>
+        </div>
+       </div>
+       <div class="flex justify-center"><i data-lucide="arrow-down" style="width:24px;height:24px;color:var(--secondary);"></i>
+       </div>
+       <div class="p-4 rounded-2xl flex items-start gap-4 cursor-pointer transition-all hover:bg-opacity-80" style="background:rgba(108,92,231,0.15);border:2px solid rgba(108,92,231,0.3);" onclick="toggleStep(this)">
+        <span class="text-2xl shrink-0">3️⃣</span>
+        <div class="flex-1">
+         <h3 class="font-700 text-lg mb-1" style="color:var(--primary)">📈 Analyze &amp; Find Patterns</h3>
+         <p class="text-sm opacity-70 mb-2">Calculate statistics and discover trends in the data</p>
+         <div class="hidden step-detail mt-3 p-3 rounded-lg" style="background:rgba(0,0,0,0.2);">
+          <div class="grid grid-cols-2 gap-2 text-xs">
+           <div style="background:rgba(0,206,201,0.1);padding:6px;border-radius:6px;">
+            <p class="opacity-50">Avg Math Grade</p>
+            <p class="font-600" style="color:var(--secondary);">78.4</p>
+           </div>
+           <div style="background:rgba(0,206,201,0.1);padding:6px;border-radius:6px;">
+            <p class="opacity-50">Pass Rate</p>
+            <p class="font-600" style="color:var(--secondary);">84%</p>
+           </div>
+           <div style="background:rgba(255,164,0,0.1);padding:6px;border-radius:6px;">
+            <p class="opacity-50">At-Risk Students</p>
+            <p class="font-600" style="color:#ffa400;">47 (9%)</p>
+           </div>
+           <div style="background:rgba(255,164,0,0.1);padding:6px;border-radius:6px;">
+            <p class="opacity-50">Top Subject</p>
+            <p class="font-600" style="color:#ffa400;">English (82.1)</p>
+           </div>
+          </div>
+         </div>
+         <p class="text-xs opacity-40 mt-2">🔬 Pattern: Science grades correlate with Math grades (r=0.87)</p>
+        </div>
+       </div>
+       <div class="flex justify-center"><i data-lucide="arrow-down" style="width:24px;height:24px;color:var(--secondary);"></i>
+       </div>
+       <div class="p-4 rounded-2xl flex items-start gap-4 cursor-pointer transition-all hover:bg-opacity-80" style="background:rgba(108,92,231,0.15);border:2px solid rgba(108,92,231,0.3);" onclick="toggleStep(this)">
+        <span class="text-2xl shrink-0">4️⃣</span>
+        <div class="flex-1">
+         <h3 class="font-700 text-lg mb-1" style="color:var(--primary);">📊 Create Visualizations</h3>
+         <p class="text-sm opacity-70 mb-2">Turn numbers into charts for easy understanding</p>
+         <div class="hidden step-detail mt-3 p-3 rounded-lg" style="background:rgba(0,0,0,0.2);">
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+           <div style="background:rgba(108,92,231,0.1);padding:8px;border-radius:6px;">
+            <p class="opacity-50">Bar Chart</p>
+            <p class="mt-1 text-lg">📊</p>
+            <p style="color:var(--primary);" class="font-500">Grade Distribution</p>
+           </div>
+           <div style="background:rgba(0,206,201,0.1);padding:8px;border-radius:6px;">
+            <p class="opacity-50">Line Chart</p>
+            <p class="mt-1 text-lg">📈</p>
+            <p style="color:var(--secondary);" class="font-500">Performance Trend</p>
+           </div>
+           <div style="background:rgba(255,164,0,0.1);padding:8px;border-radius:6px;">
+            <p class="opacity-50">Pie Chart</p>
+            <p class="mt-1 text-lg">🥧</p>
+            <p style="color:#ffa400;" class="font-500">Pass vs Fail Ratio</p>
+           </div>
+          </div>
+         </div>
+         <p class="text-xs opacity-40 mt-2">🎨 Tools: Matplotlib, Seaborn in Google Colab</p>
+        </div>
+       </div>
+       <div class="flex justify-center"><i data-lucide="arrow-down" style="width:24px;height:24px;color:var(--secondary);"></i>
+       </div>
+       <div class="p-4 rounded-2xl flex items-start gap-4 cursor-pointer transition-all hover:bg-opacity-80" style="background:linear-gradient(135deg,rgba(0,206,201,0.2),rgba(108,92,231,0.15));border:2px solid var(--secondary);" onclick="toggleStep(this)">
+        <span class="text-2xl shrink-0">5️⃣</span>
+        <div class="flex-1">
+         <h3 class="font-700 text-lg mb-1" style="color:var(--secondary);">💡 Make Decisions</h3>
+         <p class="text-sm opacity-70 mb-2">Use insights to take action and improve outcomes</p>
+         <div class="hidden step-detail mt-3 p-3 rounded-lg" style="background:rgba(0,206,201,0.08);border:1px solid rgba(0,206,201,0.3);">
+          <p class="text-xs font-500 mb-2" style="color:var(--secondary);">💼 School Decisions:</p>
+          <ul class="text-xs opacity-70 space-y-1 ml-4">
+           <li>✅ Create tutoring program for 47 at-risk students</li>
+           <li>✅ Start Science-Math study groups (strong correlation)</li>
+           <li>✅ Offer advanced Math track for top 15% students</li>
+           <li>✅ Investigate why English scores are highest (replicate success)</li>
+          </ul>
+         </div>
+         <p class="text-xs font-500 mt-2" style="color:var(--secondary);">📌 Result: Expected 12% improvement in next semester!</p>
+        </div>
+       </div>
+      </div>
+      <p class="text-xs opacity-40 text-center">👆 Click each step to see details!</p>
+     </div>
+    </div>
+   </section><!-- ========== SLIDE 11: Closing ========== -->
+   <section class="slide" data-slide="11">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-20 text-center">
+     <div class="max-w-2xl w-full"><span class="text-6xl block mb-6 animate-float">🎓</span>
+      <h2 class="text-3xl sm:text-5xl font-800 mb-4" style="background:linear-gradient(135deg,#e8eaf0 30%,#6c5ce7 60%,#00cec9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Data is Everywhere</h2>
+      <p class="text-xl opacity-70 mb-8 leading-relaxed">"But only those who <strong style="color:var(--secondary)">understand</strong> it can use it to make <strong style="color:var(--primary)">smart decisions</strong>."</p>
+      <div class="p-6 rounded-2xl mb-8" style="background:var(--surface);border:1px solid rgba(108,92,231,0.2);">
+       <p class="font-600 mb-3" style="color:var(--primary)">🤔 Reflection Question</p>
+       <p class="text-lg opacity-80 mb-4">"Do you think Data Science will be important in your future career? Why?"</p><textarea id="reflectionInput" rows="3" placeholder="Type your thoughts here..." class="w-full p-3 rounded-xl text-sm resize-none" style="background:rgba(0,0,0,0.3);border:1px solid rgba(108,92,231,0.2);color:var(--text);"></textarea> <button onclick="submitReflection()" class="mt-3 px-6 py-2 rounded-full text-sm font-600 text-white" style="background:var(--primary);">Share Thought 💬</button>
+       <p id="reflectionMsg" class="hidden mt-2 text-sm" style="color:var(--secondary);"></p>
+      </div>
+      <div class="p-4 rounded-xl inline-block" style="background:rgba(0,206,201,0.1);border:1px solid rgba(0,206,201,0.2);">
+       <p class="text-sm" style="color:var(--secondary);">👩‍🏫 Prepared by: <strong id="closingLecturer">Maria Kristina D. Basa</strong></p>
+      </div>
+     </div>
+    </div>
+   </section>
+  </div>
+  <script>
+// ===== CONFIG & SDK =====
+const defaultConfig = {
+  lecturer_name: 'Maria Kristina D. Basa',
+  lesson_title: 'Introduction to Data Science',
+  background_color: '#0a0e1a',
+  surface_color: '#131829',
+  text_color: '#e8eaf0',
+  primary_color: '#6c5ce7',
+  secondary_color: '#00cec9',
+  font_family: 'Outfit',
+  font_size: 16
+};
+
+function applyConfig(config) {
+  const bg = config.background_color || defaultConfig.background_color;
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const text = config.text_color || defaultConfig.text_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const secondary = config.secondary_color || defaultConfig.secondary_color;
+  const font = config.font_family || defaultConfig.font_family;
+  const size = config.font_size || defaultConfig.font_size;
+  const lecturer = config.lecturer_name || defaultConfig.lecturer_name;
+  const title = config.lesson_title || defaultConfig.lesson_title;
+
+  document.documentElement.style.setProperty('--bg', bg);
+  document.documentElement.style.setProperty('--surface', surface);
+  document.documentElement.style.setProperty('--text', text);
+  document.documentElement.style.setProperty('--primary', primary);
+  document.documentElement.style.setProperty('--secondary', secondary);
+
+  document.body.style.fontFamily = `${font}, Outfit, sans-serif`;
+  document.body.style.fontSize = `${size}px`;
+  document.body.style.background = bg;
+  document.body.style.color = text;
+
+  const app = document.getElementById('app');
+  if (app) app.style.background = bg;
+
+  // Update text content
+  const mainTitle = document.getElementById('mainTitle');
+  if (mainTitle) mainTitle.innerHTML = title.replace(/\s+/g,' ').includes('Data Science') ? `Introduction to<br>Data Science` : title;
+
+  const lecturerEl = document.getElementById('lecturerName');
+  if (lecturerEl) lecturerEl.innerHTML = `👩‍🏫 ${lecturer}`;
+
+  const closingLec = document.getElementById('closingLecturer');
+  if (closingLec) closingLec.textContent = lecturer;
+}
+
+if (window.elementSdk) {
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => applyConfig(config),
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+        { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+        { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+        { get: () => config.primary_color || defaultConfig.primary_color, set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+        { get: () => config.secondary_color || defaultConfig.secondary_color, set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); } },
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => config.font_family || defaultConfig.font_family,
+        set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+      },
+      fontSizeable: {
+        get: () => config.font_size || defaultConfig.font_size,
+        set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+      }
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['lecturer_name', config.lecturer_name || defaultConfig.lecturer_name],
+      ['lesson_title', config.lesson_title || defaultConfig.lesson_title]
+    ])
+  });
+}
+
+// ===== SLIDE NAVIGATION =====
+let currentSlide = 0;
+const totalSlides = 12;
+let quizAnswered = 0;
+let quizCorrect = 0;
+
+function changeSlide(dir) {
+  const next = currentSlide + dir;
+  if (next < 0 || next >= totalSlides) return;
+  document.querySelectorAll('.slide').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+  currentSlide = next;
+  const slide = document.querySelector(`[data-slide="${currentSlide}"]`);
+  slide.style.display = 'block';
+  requestAnimationFrame(() => slide.classList.add('active'));
+
+  document.getElementById('prevBtn').disabled = currentSlide === 0;
+  document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+  document.getElementById('progressBar').style.width = `${(currentSlide / (totalSlides - 1)) * 100}%`;
+  updateDots();
+
+  // Animate hook cards on slide 1
+  if (currentSlide === 1) animateHookCards();
+
+  // Smooth scroll to top
+  const app = document.getElementById('app');
+  app.scrollTop = 0;
+}
+
+function updateDots() {
+  const container = document.getElementById('navDots');
+  container.innerHTML = '';
+  for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('div');
+    dot.className = `nav-dot${i === currentSlide ? ' active' : ''}`;
+    dot.onclick = () => { const diff = i - currentSlide; if (diff !== 0) changeSlide(diff); };
+    container.appendChild(dot);
+  }
+}
+
+// ===== HOOK CARDS =====
+function animateHookCards() {
+  document.querySelectorAll('.hook-card').forEach((card, i) => {
+    setTimeout(() => { card.style.opacity = '1'; card.style.transition = 'opacity 0.5s ease'; }, i * 200);
+  });
+  setTimeout(() => {
+    const reveal = document.getElementById('hookReveal');
+    reveal.style.opacity = '1'; reveal.style.transition = 'opacity 0.5s ease';
+  }, 800);
+}
+
+function revealHook(el) {
+  const answer = el.querySelector('.hook-answer');
+  answer.classList.toggle('hidden');
+  el.style.borderColor = answer.classList.contains('hidden') ? 'rgba(108,92,231,0.15)' : 'var(--secondary)';
+}
+
+// ===== TRANSFORM ANIMATION =====
+function animateTransform() {
+  document.getElementById('infoPlaceholder').style.display = 'none';
+  document.getElementById('infoResult').style.opacity = '1';
+  const btn = document.getElementById('transformBtn');
+  btn.textContent = 'Transformed! ✅';
+  btn.style.background = 'var(--secondary)';
+}
+
+// ===== TOOL TABS =====
+function showToolTab(index, btn) {
+  document.querySelectorAll('.tool-tab').forEach((t, i) => t.classList.toggle('hidden', i !== index));
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.style.background = 'transparent'; });
+  btn.classList.add('active');
+}
+
+// ===== QUIZ =====
+function checkQuiz(el, result) {
+  const block = el.closest('.quiz-block');
+  if (block.dataset.answered) return;
+  block.dataset.answered = 'true';
+
+  el.classList.add(result);
+  if (result === 'correct') {
+    quizCorrect++;
+    block.querySelector('.quiz-feedback').textContent = '🎉 Correct!';
+    block.querySelector('.quiz-feedback').style.color = 'var(--secondary)';
+  } else {
+    block.querySelector('.quiz-feedback').textContent = '😅 Not quite — try reviewing the section!';
+    block.querySelector('.quiz-feedback').style.color = '#ff6b6b';
+    // Highlight correct
+    block.querySelectorAll('.quiz-opt').forEach(o => {
+      if (o.getAttribute('onclick').includes("'correct'")) o.classList.add('correct');
+    });
+  }
+  block.querySelector('.quiz-feedback').classList.remove('hidden');
+  quizAnswered++;
+
+  if (quizAnswered === 4) {
+    const scoreEl = document.getElementById('quizScore');
+    scoreEl.classList.remove('hidden');
+    document.getElementById('scoreText').textContent = `${quizCorrect}/4 Correct!`;
+    const msgs = ['Keep studying! 📚', 'Good effort! 👍', 'Great job! 🌟', 'Perfect score! 🏆'];
+    document.getElementById('scoreMessage').textContent = msgs[quizCorrect] || msgs[0];
+  }
+}
+
+// ===== DRAG & DROP ACTIVITY =====
+const activityData = [
+  { name: 'Maria Santos', subject: 'Math', grade: '92', status: 'Passed' },
+  { name: 'John Cruz', subject: 'Science', grade: '78', status: 'Passed' },
+  { name: 'Alex Reyes', subject: 'English', grade: '55', status: 'Failed' },
+];
+
+const messyItems = [
+  { text: 'Maria Santos', col: 'name', row: 0 },
+  { text: '92', col: 'grade', row: 0 },
+  { text: 'Math', col: 'subject', row: 0 },
+  { text: 'Passed', col: 'status', row: 0 },
+  { text: 'John Cruz', col: 'name', row: 1 },
+  { text: 'Science', col: 'subject', row: 1 },
+  { text: '78', col: 'grade', row: 1 },
+  { text: 'Passed', col: 'status', row: 1 },
+  { text: 'Alex Reyes', col: 'name', row: 2 },
+  { text: '55', col: 'grade', row: 2 },
+  { text: 'English', col: 'subject', row: 2 },
+  { text: 'Failed', col: 'status', row: 2 },
+];
+
+let draggedItem = null;
+
+function initActivity() {
+  const pool = document.getElementById('messyPool');
+  // Shuffle
+  const shuffled = [...messyItems].sort(() => Math.random() - 0.5);
+  shuffled.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'drag-item px-3 py-1.5 rounded-lg text-sm font-500 mono';
+    el.style.cssText = 'background:rgba(255,107,107,0.15);border:1px solid rgba(255,107,107,0.3);color:#ff6b6b;';
+    el.textContent = item.text;
+    el.dataset.col = item.col;
+    el.dataset.row = item.row;
+    el.draggable = true;
+    el.addEventListener('dragstart', (e) => { draggedItem = el; el.classList.add('dragging'); });
+    el.addEventListener('dragend', () => { el.classList.remove('dragging'); draggedItem = null; });
+    pool.appendChild(el);
+  });
+
+  // Build rows
+  const rowsContainer = document.getElementById('activityRows');
+  for (let r = 0; r < 3; r++) {
+    const row = document.createElement('div');
+    row.className = 'grid grid-cols-4';
+    row.style.borderTop = '1px solid rgba(255,255,255,0.05)';
+    ['name', 'subject', 'grade', 'status'].forEach(col => {
+      const cell = document.createElement('div');
+      cell.className = 'drop-zone p-3 min-h-[44px] text-center text-sm';
+      cell.style.cssText = 'border:1px dashed rgba(255,255,255,0.1);';
+      cell.dataset.col = col;
+      cell.dataset.row = r;
+      cell.addEventListener('dragover', (e) => { e.preventDefault(); cell.classList.add('drag-over'); });
+      cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+      cell.addEventListener('drop', (e) => {
+        e.preventDefault();
+        cell.classList.remove('drag-over');
+        if (draggedItem && !cell.dataset.filled) {
+          cell.textContent = draggedItem.textContent;
+          cell.dataset.filled = 'true';
+          cell.dataset.sourceCol = draggedItem.dataset.col;
+          cell.dataset.sourceRow = draggedItem.dataset.row;
+          cell.style.color = 'var(--secondary)';
+          cell.style.fontFamily = "'JetBrains Mono', monospace";
+          draggedItem.remove();
+        }
+      });
+      row.appendChild(cell);
+    });
+    rowsContainer.appendChild(row);
+  }
+}
+
+function checkActivity() {
+  const zones = document.querySelectorAll('.drop-zone[data-filled]');
+  let correct = 0, total = 12;
+  zones.forEach(z => {
+    if (z.dataset.sourceCol === z.dataset.col && z.dataset.sourceRow === z.dataset.row) {
+      z.style.background = 'rgba(0,206,201,0.1)';
+      z.style.borderColor = 'var(--secondary)';
+      correct++;
+    } else {
+      z.style.background = 'rgba(255,107,107,0.1)';
+      z.style.borderColor = '#ff6b6b';
+    }
+  });
+  const fb = document.getElementById('activityFeedback');
+  fb.classList.remove('hidden');
+  if (correct === total) {
+    fb.textContent = `🎉 Perfect! You structured all ${total} data points correctly!`;
+    fb.style.color = 'var(--secondary)';
+  } else {
+    fb.textContent = `${correct}/${total} correct. Keep trying! Hint: Think about which column each piece belongs to.`;
+    fb.style.color = '#ffa400';
+  }
+}
+
+function resetActivity() {
+  document.getElementById('messyPool').innerHTML = '<p class="text-xs opacity-40 mr-2 self-center">Messy Data:</p>';
+  document.getElementById('activityRows').innerHTML = '';
+  document.getElementById('activityFeedback').classList.add('hidden');
+  initActivity();
+}
+
+// ===== TOGGLE STEP DETAILS =====
+function toggleStep(el) {
+  const detail = el.querySelector('.step-detail');
+  if (!detail) return;
+  detail.classList.toggle('hidden');
+  el.style.background = detail.classList.contains('hidden') ? 'rgba(108,92,231,0.15)' : 'rgba(108,92,231,0.25)';
+}
+
+// ===== REFLECTION =====
+function submitReflection() {
+  const input = document.getElementById('reflectionInput');
+  const msg = document.getElementById('reflectionMsg');
+  if (input.value.trim()) {
+    msg.textContent = '✨ Great reflection! Data Science thinking starts with curiosity like yours.';
+    msg.classList.remove('hidden');
+    input.disabled = true;
+  }
+}
+
+// ===== INIT =====
+updateDots();
+initActivity();
+applyConfig(defaultConfig);
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f307bb1c2c44045',t:'MTc3NzMyMDc1OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
